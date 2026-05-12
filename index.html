@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>CD Production Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f1117;color:#e5e7eb;font-family:'Inter','Helvetica Neue',sans-serif}
+input,select{font-family:inherit}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:#1a1d27}
+::-webkit-scrollbar-thumb{background:#374151;border-radius:3px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+const PASSWORD = "studio2026";
+
+const initProject = { title:"COMPILATION ALBUM Vol.1", label:"Sample Records", releaseDate:"2026-09-01", catalog:"SR-001" };
+const initTracks = [
+  {id:1,no:1,title:"Track Title A",artist:"Artist A",duration:"4:12",status:"completed"},
+  {id:2,no:2,title:"Track Title B",artist:"Artist B",duration:"3:45",status:"mastering"},
+  {id:3,no:3,title:"Track Title C",artist:"Artist C",duration:"5:01",status:"mixing"},
+  {id:4,no:4,title:"Track Title D",artist:"Artist D",duration:"3:30",status:"recording"},
+  {id:5,no:5,title:"Track Title E",artist:"Artist E",duration:"4:55",status:"pending"},
+];
+const initCredits = {
+  directors:[{id:1,name:"Director A",role:"ディレクター / Director"}],
+  producers:[{id:1,name:"Producer A",role:"プロデューサー / Producer"}],
+  designers:[{id:1,name:"Designer A",role:"ジャケットデザイン / Jacket Design"}],
+  illustrators:[{id:1,name:"Illustrator A",role:"イラスト / Illustration"}],
+  mastering:[{id:1,name:"Engineer A",role:"マスタリングエンジニア / Mastering Engineer"}],
+};
+const initTasks = [
+  {id:1,title:"全アーティストへの楽曲依頼",titleEn:"Song requests to all artists",category:"recording",status:"done",priority:"high"},
+  {id:2,title:"アートワーク方向性確認",titleEn:"Artwork direction meeting",category:"design",status:"inprogress",priority:"high"},
+  {id:3,title:"マスタリングスケジュール調整",titleEn:"Mastering schedule coordination",category:"mastering",status:"todo",priority:"medium"},
+  {id:4,title:"ライナーノーツ原稿作成",titleEn:"Liner notes writing",category:"editorial",status:"todo",priority:"medium"},
+  {id:5,title:"プレス入稿データ確認",titleEn:"Press data check",category:"production",status:"todo",priority:"high"},
+  {id:6,title:"著作権・原盤確認",titleEn:"Copyright & master rights check",category:"legal",status:"review",priority:"high"},
+];
+const milestones = [
+  {label:"楽曲締切 / Song Deadline",date:"2026-06-15",done:false},
+  {label:"アートワーク入稿 / Artwork Submission",date:"2026-07-01",done:false},
+  {label:"マスタリング完了 / Mastering Complete",date:"2026-07-20",done:false},
+  {label:"プレス入稿 / Press Submission",date:"2026-08-01",done:false},
+  {label:"リリース / Release",date:"2026-09-01",done:false},
+];
+
+const trackStatusMap = {
+  pending:{label:"未着手",en:"Pending",color:"#6b7280"},
+  recording:{label:"録音中",en:"Recording",color:"#f59e0b"},
+  mixing:{label:"ミックス中",en:"Mixing",color:"#3b82f6"},
+  mastering:{label:"マスタリング待ち",en:"Mastering",color:"#8b5cf6"},
+  completed:{label:"完了",en:"Completed",color:"#10b981"},
+};
+const taskCategoryMap = {
+  recording:{label:"録音",color:"#f59e0b"},
+  design:{label:"デザイン",color:"#ec4899"},
+  mastering:{label:"マスタリング",color:"#8b5cf6"},
+  editorial:{label:"編集",color:"#3b82f6"},
+  production:{label:"制作",color:"#10b981"},
+  legal:{label:"法務",color:"#ef4444"},
+};
+const taskStatusCols = [
+  {key:"todo",label:"未着手",en:"To Do",color:"#6b7280"},
+  {key:"inprogress",label:"進行中",en:"In Progress",color:"#f59e0b"},
+  {key:"review",label:"レビュー待ち",en:"Review",color:"#3b82f6"},
+  {key:"done",label:"完了",en:"Done",color:"#10b981"},
+];
+
+const cs = {
+  btn: {width:"100%",padding:"11px 0",background:"linear-gradient(135deg,#6366f1,#8b5cf6)",border:"none",borderRadius:8,color:"#fff",fontWeight:700,fontSize:15,cursor:"pointer"},
+  card: {background:"#1a1d27",border:"1px solid #2d3148",borderRadius:14,padding:22,marginBottom:20},
+  cardTitle: {fontSize:13,fontWeight:700,color:"#9ca3af",letterSpacing:1,marginBottom:16,textTransform:"uppercase"},
+  input: {width:"100%",padding:"10px 14px",background:"#0f1117",border:"1px solid #374151",borderRadius:8,color:"#e5e7eb",fontSize:15,outline:"none",marginBottom:12},
+  smallInput: {background:"#0f1117",border:"1px solid #374151",borderRadius:6,color:"#e5e7eb",fontSize:12,padding:"5px 10px",outline:"none"},
+  select: {background:"#0f1117",border:"1px solid #374151",borderRadius:6,color:"#e5e7eb",fontSize:12,padding:"5px 10px",outline:"none"},
+  addBtn: {background:"none",border:"1px dashed #374151",borderRadius:8,color:"#6b7280",fontSize:12,padding:"6px 14px",cursor:"pointer",marginTop:6},
+  navBtn: (a) => ({padding:"7px 16px",borderRadius:8,border:"none",background:a?"linear-gradient(135deg,#6366f1,#8b5cf6)":"transparent",color:a?"#fff":"#9ca3af",fontWeight:600,fontSize:13,cursor:"pointer"}),
+  badge: (c) => ({display:"inline-block",padding:"2px 10px",borderRadius:20,fontSize:11,fontWeight:700,background:c+"22",color:c,border:`1px solid ${c}55`}),
+  tag: (c) => ({display:"inline-block",padding:"1px 8px",borderRadius:12,fontSize:10,fontWeight:600,background:c+"22",color:c}),
+};
+
+function App() {
+  const [auth,setAuth] = useState(false);
+  const [pw,setPw] = useState("");
+  const [pwErr,setPwErr] = useState(false);
+  const [tab,setTab] = useState("overview");
+  const [project,setProject] = useState(initProject);
+  const [tracks,setTracks] = useState(initTracks);
+  const [credits,setCredits] = useState(initCredits);
+  const [tasks,setTasks] = useState(initTasks);
+  const [miles,setMiles] = useState(milestones);
+  const [editProject,setEditProject] = useState(false);
+  const [tmpProject,setTmpProject] = useState(initProject);
+  const [addingTask,setAddingTask] = useState(false);
+  const [newTask,setNewTask] = useState({title:"",titleEn:"",category:"recording",priority:"medium"});
+
+  const login = () => { if(pw===PASSWORD){setAuth(true);setPwErr(false);}else setPwErr(true); };
+
+  if(!auth) return (
+    <div style={{display:"flex",alignItems:"center",justifyContent:"center",minHeight:"100vh"}}>
+      <div style={{background:"#1a1d27",border:"1px solid #2d3148",borderRadius:16,padding:"48px 40px",width:360,textAlign:"center"}}>
+        <div style={{fontSize:36,marginBottom:12}}>📀</div>
+        <div style={{fontSize:22,fontWeight:700,color:"#fff",marginBottom:4}}>CD Production Dashboard</div>
+        <div style={{fontSize:13,color:"#9ca3af",marginBottom:28}}>コンピレーション制作管理システム<br/>パスワードを入力してください</div>
+        {pwErr && <div style={{color:"#ef4444",fontSize:13,marginBottom:10}}>パスワードが違います</div>}
+        <input style={cs.input} type="password" placeholder="Password" value={pw} onChange={e=>setPw(e.target.value)} onKeyDown={e=>e.key==="Enter"&&login()}/>
+        <button style={cs.btn} onClick={login}>ログイン / Login</button>
+      </div>
+    </div>
+  );
+
+  const completed = tracks.filter(t=>t.status==="completed").length;
+  const progress = Math.round(completed/tracks.length*100);
+  const tabs = [
+    {key:"overview",label:"概要"},
+    {key:"tracks",label:"トラック"},
+    {key:"tasks",label:"タスク"},
+    {key:"credits",label:"クレジット"},
+    {key:"milestones",label:"マイルストーン"},
+  ];
+
+  const updateTrack = (id,field,val) => setTracks(prev=>prev.map(t=>t.id===id?{...t,[field]:val}:t));
+  const moveTask = (id,status) => setTasks(prev=>prev.map(t=>t.id===id?{...t,status}:t));
+  const addCredit = (section) => {
+    const name=prompt("名前 / Name:");
+    if(!name)return;
+    const role=prompt("役割 / Role:");
+    setCredits(prev=>({...prev,[section]:[...prev[section],{id:Date.now(),name,role:role||""}]}));
+  };
+
+  return (
+    <div style={{minHeight:"100vh",background:"#0f1117",color:"#e5e7eb"}}>
+      {/* Header */}
+      <div style={{background:"#1a1d27",borderBottom:"1px solid #2d3148",padding:"14px 24px",display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:10}}>
+        <div>
+          <div style={{fontSize:17,fontWeight:800,color:"#fff",letterSpacing:1}}>📀 {project.title}</div>
+          <div style={{fontSize:12,color:"#6b7280",marginTop:2}}>{project.label} · {project.catalog} · Release: {project.releaseDate}</div>
+        </div>
+        <div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center"}}>
+          {tabs.map(t=><button key={t.key} style={cs.navBtn(tab===t.key)} onClick={()=>setTab(t.key)}>{t.label}</button>)}
+          <button style={{...cs.addBtn,marginTop:0,color:"#9ca3af"}} onClick={()=>setAuth(false)}>ログアウト</button>
+        </div>
+      </div>
+
+      <div style={{padding:"24px",maxWidth:1200,margin:"0 auto"}}>
+
+        {/* OVERVIEW */}
+        {tab==="overview" && <>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:20,marginBottom:20}}>
+            <div style={cs.card}>
+              <div style={cs.cardTitle}>プロジェクト情報 / Project Info</div>
+              {editProject ? <>
+                {[["title","タイトル"],["label","レーベル"],["catalog","カタログ番号"],["releaseDate","リリース日"]].map(([k,l])=>(
+                  <div key={k} style={{marginBottom:10}}>
+                    <div style={{fontSize:11,color:"#6b7280",marginBottom:4}}>{l}</div>
+                    <input style={{...cs.smallInput,width:"100%"}} value={tmpProject[k]} onChange={e=>setTmpProject(p=>({...p,[k]:e.target.value}))}/>
+                  </div>
+                ))}
+                <div style={{display:"flex",gap:8,marginTop:8}}>
+                  <button style={{...cs.btn,width:"auto",padding:"7px 18px",fontSize:13}} onClick={()=>{setProject(tmpProject);setEditProject(false);}}>保存</button>
+                  <button style={{...cs.addBtn,marginTop:0}} onClick={()=>setEditProject(false)}>キャンセル</button>
+                </div>
+              </> : <>
+                {[["タイトル",project.title],["レーベル",project.label],["カタログ",project.catalog],["リリース日",project.releaseDate]].map(([l,v])=>(
+                  <div key={l} style={{marginBottom:12}}>
+                    <div style={{fontSize:11,color:"#6b7280"}}>{l}</div>
+                    <div style={{fontSize:15,fontWeight:600,color:"#fff",marginTop:2}}>{v}</div>
+                  </div>
+                ))}
+                <button style={cs.addBtn} onClick={()=>{setTmpProject(project);setEditProject(true);}}>✏️ 編集 / Edit</button>
+              </>}
+            </div>
+            <div style={cs.card}>
+              <div style={cs.cardTitle}>全体進捗 / Overall Progress</div>
+              <div style={{fontSize:40,fontWeight:800,color:"#fff",marginBottom:4}}>{progress}%</div>
+              <div style={{fontSize:13,color:"#9ca3af",marginBottom:12}}>完了: {completed} / {tracks.length} トラック</div>
+              <div style={{height:8,background:"#2d3148",borderRadius:4,overflow:"hidden"}}>
+                <div style={{height:"100%",width:`${progress}%`,background:"linear-gradient(90deg,#6366f1,#8b5cf6)",borderRadius:4}}/>
+              </div>
+              <div style={{display:"flex",flexWrap:"wrap",gap:10,marginTop:20}}>
+                {Object.entries(trackStatusMap).map(([k,v])=>{
+                  const cnt=tracks.filter(t=>t.status===k).length;
+                  return <div key={k} style={{display:"flex",alignItems:"center",gap:6}}>
+                    <div style={{width:8,height:8,borderRadius:"50%",background:v.color}}/>
+                    <span style={{fontSize:12,color:"#9ca3af"}}>{v.label}: <strong style={{color:"#fff"}}>{cnt}</strong></span>
+                  </div>;
+                })}
+              </div>
+            </div>
+          </div>
+          <div style={cs.card}>
+            <div style={cs.cardTitle}>タスクサマリー / Task Summary</div>
+            <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
+              {taskStatusCols.map(col=>{
+                const cnt=tasks.filter(t=>t.status===col.key).length;
+                return <div key={col.key} style={{flex:1,minWidth:100,background:"#13151f",borderRadius:10,padding:"14px 16px",textAlign:"center"}}>
+                  <div style={{fontSize:28,fontWeight:800,color:col.color}}>{cnt}</div>
+                  <div style={{fontSize:11,color:"#9ca3af",marginTop:4}}>{col.label}<br/><span style={{color:"#6b7280"}}>{col.en}</span></div>
+                </div>;
+              })}
+            </div>
+          </div>
+        </>}
+
+        {/* TRACKS */}
+        {tab==="tracks" && <div style={cs.card}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+            <div style={cs.cardTitle}>トラックリスト / Track List</div>
+            <button style={cs.addBtn} onClick={()=>{
+              const no=tracks.length+1;
+              setTracks(prev=>[...prev,{id:Date.now(),no,title:`Track Title ${String.fromCharCode(64+no)}`,artist:`Artist ${String.fromCharCode(64+no)}`,duration:"0:00",status:"pending"}]);
+            }}>＋ トラック追加</button>
+          </div>
+          <div style={{overflowX:"auto"}}>
+            <table style={{width:"100%",borderCollapse:"collapse"}}>
+              <thead>
+                <tr>{["#","タイトル","アーティスト","尺","ステータス"].map(h=><th key={h} style={{textAlign:"left",fontSize:11,color:"#6b7280",fontWeight:600,padding:"6px 10px",borderBottom:"1px solid #2d3148",textTransform:"uppercase"}}>{h}</th>)}</tr>
+              </thead>
+              <tbody>
+                {tracks.map(t=>(
+                  <tr key={t.id}>
+                    <td style={{padding:"10px",borderBottom:"1px solid #1f2333",fontSize:13,color:"#6b7280"}}>{String(t.no).padStart(2,"0")}</td>
+                    <td style={{padding:"10px",borderBottom:"1px solid #1f2333"}}><input style={cs.smallInput} value={t.title} onChange={e=>updateTrack(t.id,"title",e.target.value)}/></td>
+                    <td style={{padding:"10px",borderBottom:"1px solid #1f2333"}}><input style={cs.smallInput} value={t.artist} onChange={e=>updateTrack(t.id,"artist",e.target.value)}/></td>
+                    <td style={{padding:"10px",borderBottom:"1px solid #1f2333"}}><input style={{...cs.smallInput,width:60}} value={t.duration} onChange={e=>updateTrack(t.id,"duration",e.target.value)}/></td>
+                    <td style={{padding:"10px",borderBottom:"1px solid #1f2333"}}>
+                      <select style={cs.select} value={t.status} onChange={e=>updateTrack(t.id,"status",e.target.value)}>
+                        {Object.entries(trackStatusMap).map(([k,v])=><option key={k} value={k}>{v.label}</option>)}
+                      </select>
+                      <span style={{...cs.badge(trackStatusMap[t.status].color),marginLeft:8}}>{trackStatusMap[t.status].en}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>}
+
+        {/* TASKS */}
+        {tab==="tasks" && <>
+          <div style={{display:"flex",justifyContent:"flex-end",marginBottom:12}}>
+            <button style={cs.addBtn} onClick={()=>setAddingTask(true)}>＋ タスク追加</button>
+          </div>
+          {addingTask && <div style={cs.card}>
+            <div style={cs.cardTitle}>新しいタスク / New Task</div>
+            <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}>
+              <input style={cs.smallInput} placeholder="タスク名" value={newTask.title} onChange={e=>setNewTask(p=>({...p,title:e.target.value}))}/>
+              <input style={cs.smallInput} placeholder="Task name (EN)" value={newTask.titleEn} onChange={e=>setNewTask(p=>({...p,titleEn:e.target.value}))}/>
+              <select style={cs.select} value={newTask.category} onChange={e=>setNewTask(p=>({...p,category:e.target.value}))}>
+                {Object.entries(taskCategoryMap).map(([k,v])=><option key={k} value={k}>{v.label}</option>)}
+              </select>
+              <select style={cs.select} value={newTask.priority} onChange={e=>setNewTask(p=>({...p,priority:e.target.value}))}>
+                <option value="high">高 High</option><option value="medium">中 Medium</option><option value="low">低 Low</option>
+              </select>
+              <button style={{...cs.btn,width:"auto",padding:"7px 18px",fontSize:13}} onClick={()=>{
+                if(!newTask.title)return;
+                setTasks(prev=>[...prev,{...newTask,id:Date.now(),status:"todo"}]);
+                setNewTask({title:"",titleEn:"",category:"recording",priority:"medium"});
+                setAddingTask(false);
+              }}>追加</button>
+              <button style={{...cs.addBtn,marginTop:0}} onClick={()=>setAddingTask(false)}>キャンセル</button>
+            </div>
+          </div>}
+          <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:14}}>
+            {taskStatusCols.map(col=>(
+              <div key={col.key} style={{background:"#13151f",borderRadius:12,padding:14,minHeight:200}}>
+                <div style={{fontSize:12,fontWeight:700,color:col.color,marginBottom:12,textTransform:"uppercase"}}>
+                  {col.label} <span style={{color:"#4b5563"}}>({tasks.filter(t=>t.status===col.key).length})</span>
+                </div>
+                {tasks.filter(t=>t.status===col.key).map(task=>(
+                  <div key={task.id} style={{background:"#1a1d27",border:"1px solid #2d3148",borderRadius:10,padding:"12px 14px",marginBottom:10}}>
+                    <div style={{fontSize:13,fontWeight:600,color:"#e5e7eb",marginBottom:4}}>{task.title}</div>
+                    {task.titleEn && <div style={{fontSize:11,color:"#6b7280",marginBottom:6}}>{task.titleEn}</div>}
+                    <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:8}}>
+                      {taskCategoryMap[task.category] && <span style={cs.tag(taskCategoryMap[task.category].color)}>{taskCategoryMap[task.category].label}</span>}
+                      <span style={cs.tag(task.priority==="high"?"#ef4444":task.priority==="medium"?"#f59e0b":"#6b7280")}>
+                        {task.priority==="high"?"高":task.priority==="medium"?"中":"低"}
+                      </span>
+                    </div>
+                    <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
+                      {taskStatusCols.filter(c=>c.key!==col.key).map(c=>(
+                        <button key={c.key} style={{background:"none",border:`1px solid ${c.color}44`,borderRadius:6,color:c.color,fontSize:10,padding:"2px 7px",cursor:"pointer"}} onClick={()=>moveTask(task.id,c.key)}>→ {c.label}</button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </>}
+
+        {/* CREDITS */}
+        {tab==="credits" && <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:20}}>
+          {[["directors","ディレクター / Director"],["producers","プロデューサー / Producer"],["designers","デザイナー / Designer"],["illustrators","イラストレーター / Illustrator"],["mastering","マスタリング / Mastering"]].map(([key,label])=>(
+            <div key={key} style={cs.card}>
+              <div style={cs.cardTitle}>{label}</div>
+              {credits[key].map(c=>(
+                <div key={c.id} style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
+                  <div style={{width:32,height:32,borderRadius:"50%",background:"linear-gradient(135deg,#6366f1,#8b5cf6)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:13,fontWeight:700,color:"#fff",flexShrink:0}}>{c.name[0]}</div>
+                  <div>
+                    <div style={{fontSize:14,fontWeight:600,color:"#fff"}}>{c.name}</div>
+                    <div style={{fontSize:12,color:"#6b7280"}}>{c.role}</div>
+                  </div>
+                </div>
+              ))}
+              <button style={cs.addBtn} onClick={()=>addCredit(key)}>＋ 追加</button>
+            </div>
+          ))}
+        </div>}
+
+        {/* MILESTONES */}
+        {tab==="milestones" && <div style={cs.card}>
+          <div style={cs.cardTitle}>マイルストーン / Milestones</div>
+          {miles.map((m,i)=>(
+            <div key={i} style={{display:"flex",alignItems:"center",gap:14,marginBottom:18}}>
+              <div style={{width:14,height:14,borderRadius:"50%",background:m.done?"#10b981":"#2d3148",border:`2px solid ${m.done?"#10b981":"#4b5563"}`,flexShrink:0,cursor:"pointer"}} onClick={()=>setMiles(prev=>prev.map((x,j)=>j===i?{...x,done:!x.done}:x))}/>
+              <div style={{flex:1}}>
+                <div style={{fontSize:14,fontWeight:600,color:m.done?"#6b7280":"#fff",textDecoration:m.done?"line-through":"none"}}>{m.label}</div>
+                <div style={{fontSize:12,color:"#6b7280"}}>{m.date}</div>
+              </div>
+              <span style={cs.badge(m.done?"#10b981":"#6b7280")}>{m.done?"完了":"予定"}</span>
+            </div>
+          ))}
+          <div style={{fontSize:12,color:"#4b5563",marginTop:8}}>※ 丸をクリックで完了/未完了を切り替えられます</div>
+        </div>}
+
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
+</script>
+</body>
+</html>
